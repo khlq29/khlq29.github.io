@@ -231,6 +231,7 @@ export const mutants = {
   'shows where it is when you push the page off the screen': [
     ['the red box is cut off if the page was moved sideways', 'app.js', 'left + scrollX - 8', 'left - 8'],
     ['the page stays moved sideways', 'app.js', 'left: 0,', 'left: scrollX,'],
+    ['the red box is around the last word of a long row', 'checks.js', 'things.find(', 'things.findLast('],
   ],
   'shows where it is when you mix up my dates': [
     [

@@ -130,11 +130,13 @@ export const checks = [
     why: 'Sideways scrolling on a phone means something is too wide.',
     run() {
       const { scrollWidth, clientWidth } = document.documentElement;
-      const rightEdge = (element) => element.getBoundingClientRect().right;
+      const things = all('main *');
+      const rightEdge = (thing) => thing.getBoundingClientRect().right;
+      const farthest = Math.max(...things.map(rightEdge));
       expect(scrollWidth <= clientWidth, {
         wanted: `${clientWidth} px wide`,
         found: `${scrollWidth} px wide`,
-        culprit: all('main *').sort((a, b) => rightEdge(b) - rightEdge(a))[0],
+        culprit: things.find((thing) => rightEdge(thing) > farthest - 1), // a whole row, not its last word
       });
       return `${clientWidth} px wide`;
     },
