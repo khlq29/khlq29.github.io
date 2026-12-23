@@ -14,11 +14,11 @@ const chosen = Object.entries(mutants)
   .filter(([test, mistake]) => `${test} ${mistake}`.toLowerCase().includes(words));
 
 /** Runs the tests with these words in their name. */
-function passes(test) {
+function passes(test, stdio = 'ignore') {
   const quick = ['--project=Chromium', '--reporter=dot', '--trace=off', '--pass-with-no-tests'];
   const { status } = spawnSync(process.execPath, [playwright, 'test', ...quick, '-g', test], {
     cwd: root,
-    stdio: 'ignore',
+    stdio,
   });
   if (status !== 0 && status !== 1) throw new Error('Stopped');
   return status === 0;
@@ -29,7 +29,7 @@ const server = spawn(process.execPath, ['serve.mjs'], { cwd: root, stdio: 'ignor
 const missed = [];
 try {
   const tests = [...new Set(chosen.map(([test]) => test))];
-  if (!passes(tests.join('|'))) throw new Error('First make the tests pass without a mistake: npm test');
+  if (!passes(tests.join('|'), 'inherit')) throw new Error('First make the tests pass without a mistake');
 
   for (const [test, mistake, file, right, wrong] of chosen) {
     const path = new URL(`site/${file}`, root);
