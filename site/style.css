@@ -924,6 +924,12 @@ figcaption {
   border-color: #fff;
   outline-color: #0e7a42;
 }
+.plates.blue li {
+  background: #1a5ca8;
+  color: #fff;
+  border-color: #fff;
+  outline-color: #1a5ca8;
+}
 footer .wrap {
   display: flex;
   gap: clamp(24px, 4vw, 56px);
@@ -1263,6 +1269,7 @@ footer h2 + p {
     border-width: 1pt;
   }
   article,
+  .plates,
   .yellow,
   p {
     break-inside: avoid;
@@ -1286,6 +1293,7 @@ footer h2 + p {
   }
   .plates li,
   .plates.green li,
+  .plates.blue li,
   .plates.black li {
     padding: 1pt 5pt;
     border: 1px solid #000;
