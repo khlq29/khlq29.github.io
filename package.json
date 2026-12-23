@@ -1,0 +1,22 @@
+{
+  "name": "khlq29.github.io",
+  "private": true,
+  "description": "My portfolio: a page that tests itself",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node serve.mjs",
+    "test": "playwright test",
+    "mutants": "node mutants/run.mjs",
+    "report": "playwright show-report"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@playwright/test": "1.65.2"
+  },
+  "overrides": {
+    "playwright-core": "$@playwright/test"
+  }
+}

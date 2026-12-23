@@ -1,0 +1,117 @@
+# Every change:  the page is tested in Chromium, Firefox and WebKit, side by side.
+# On main:       if every test passes, the page goes live with its test report at /report/.
+name: Test and publish
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions: {} # each job asks for what it needs
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  test:
+    name: Test in ${{ matrix.browser }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { browser: chromium, projects: '--project="Chromium" --project="Android phone"' }
+          - { browser: firefox, projects: '--project="Firefox"' }
+          - { browser: webkit, projects: '--project="WebKit" --project="iPhone"' }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      - name: Install Playwright
+        run: npm ci --ignore-scripts
+      - name: Install ${{ matrix.browser }}
+        run: npx playwright install --with-deps ${{ matrix.browser }}
+      - name: Test
+        run: npx playwright test ${{ matrix.projects }} --forbid-only --retries=1 --reporter=list,github,blob
+      - name: Keep the results for the report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: results-${{ matrix.browser }}
+          path: blob-report
+          if-no-files-found: error
+          overwrite: true # when a failed job runs again
+          retention-days: 7
+
+  report:
+    name: Make the report
+    needs: test
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    outputs:
+      site: github-pages-${{ github.run_attempt }} # two uploads with one name can't go live: actions/deploy-pages#338
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      - name: Install Playwright
+        run: npm ci --ignore-scripts
+      - name: Collect the results
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: results-*
+          path: results
+          merge-multiple: true
+      - name: Make one report
+        run: |
+          npx playwright merge-reports --reporter=html ./results
+          mv playwright-report site/report
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          name: github-pages-${{ github.run_attempt }}
+          path: site
+
+  # A job of its own, so that it can run again without a second upload.
+  publish:
+    name: Publish
+    needs: report
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write # proves to GitHub Pages where the files come from
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url || steps.again.outputs.page_url }}
+    steps:
+      - name: Go live
+        id: pages
+        continue-on-error: true # a new upload can take a minute to appear: actions/deploy-pages#451
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+        with:
+          artifact_name: ${{ needs.report.outputs.site }}
+      - name: Wait a minute
+        if: steps.pages.outcome == 'failure'
+        run: sleep 60
+      - name: Go live, second try
+        id: again
+        if: steps.pages.outcome == 'failure'
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+        with:
+          artifact_name: ${{ needs.report.outputs.site }}
