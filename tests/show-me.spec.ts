@@ -12,6 +12,16 @@ const distance = (page: Page, culprit: string) =>
     return Math.max(...gaps.map(Math.abs));
   }, culprit);
 
+/** Waits until the page has stopped gliding. */
+const standsStill = (page: Page) =>
+  page.evaluate(async () => {
+    let before: number | undefined;
+    while (before !== scrollY) {
+      before = scrollY;
+      await new Promise((resolve) => setTimeout(resolve, 200));
+    }
+  });
+
 /** Words that the box or its label hides. Every line of text has some air of its own, so 4 px do no harm. */
 const hiddenWords = (page: Page, culprit: string) =>
   page.evaluate((selector) => {
@@ -47,6 +57,7 @@ for (const bug of bugs) {
     await expect.poll(() => page.evaluate(() => scrollX), 'the page must not stay sideways').toBe(0);
     await expect(portfolio.box).toBeInViewport({ ratio: 1 });
     await expect(page.getByText('Here it is')).toBeInViewport({ ratio: 1 });
+    await standsStill(page);
     expect(await distance(page, bug.culprit)).toBeLessThan(1);
     expect(await hiddenWords(page, bug.culprit)).toEqual([]);
 
