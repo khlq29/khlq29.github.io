@@ -14,7 +14,7 @@ The switches break the page for real. "Mix up my dates" swaps two dates in my wo
 
 - [site/checks.js](site/checks.js) has the ten checks. The page shows this code too.
 - [site/bugs.js](site/bugs.js) has the five bugs.
-- [site/scene.js](site/scene.js) moves the car, the bugs and the jars that catch them.
+- [site/scene.js](site/scene.js) moves the car, the bugs and the jars that catch them, and records how fast the car was.
 - [site/app.js](site/app.js) starts a crash test and shows the results.
 - [tests](tests) has the Playwright tests. They hide each bug and make sure the page catches it, and only it. They also cover accessibility, screens from 320 to 2560 pixels wide, and the page without JavaScript, without a mouse and without an answer from GitHub.
 - [mutants](mutants) tests the tests. It makes small mistakes in the page, one at a time, and each time the right test has to fail.

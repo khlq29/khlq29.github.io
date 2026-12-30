@@ -27,6 +27,13 @@ export const mutants = {
       "[/Chrome|CriOS/, 'Chrome']",
       "[/Chrome|CriOS/, 'Safari']",
     ],
+    ['the dial stays grey', 'app.js', "piece.setAttribute('class', status);", ''],
+    [
+      'the lamps stay dark after the test',
+      'style.css',
+      ":is([data-run='running'], [data-run='changed']) :is(",
+      '[data-run] :is(',
+    ],
   ],
   'catches it when you fade some text': [
     ['the contrast check ignores faded text', 'contrast.js', 'alpha * opacityOf(element)', 'alpha'],
@@ -41,6 +48,12 @@ export const mutants = {
     ['the width check always passes', 'checks.js', 'expect(scrollWidth <= clientWidth, {', 'expect(true, {'],
   ],
   'catches it when you mix up my dates': [
+    [
+      'the frame around the car stays green after a crash',
+      'style.css',
+      '.is-failed .hud {\n  color: #d42b22;',
+      '.is-failed .hud {\n  color: #0b7a40;',
+    ],
     ['a repaired check keeps its red box', 'app.js', "  row.querySelector('.fault')?.remove();\n", ''],
     ['a failed check does not say what it expected', 'app.js', "element('b', {}, 'Expected '), wanted", ''],
     ['screen readers hear “Passed” for a failed check', 'app.js', "failed: 'Failed:'", "failed: 'Passed:'"],
@@ -156,6 +169,7 @@ export const mutants = {
       'hideButton.textContent = test',
     ],
     ['the red box stays after the repair', 'app.js', 'box.hidden = againButton.hidden = true;', ''],
+    ['the black box is out of sight', 'style.css', 'scroll-margin-bottom: 177px;', ''],
   ],
   'runs one test, not two, for a visitor who is faster': [
     [
@@ -188,9 +202,16 @@ export const mutants = {
       'setRunning(true);\n  forgetResults();',
       'setRunning(true);',
     ],
+    [
+      'the dial shows the last score during the next test',
+      'app.js',
+      "  $('#score').textContent = '–';\n",
+      '',
+    ],
   ],
   'forgets the last result as soon as something changes': [
     ['old results stay after a change', 'app.js', 'nameButtons(0);\n  forgetResults();', 'nameButtons(0);'],
+    ['a screen reader still hears the old results', 'app.js', "mark.ariaLabel = 'Not run yet';", ''],
     [
       '“Mix up my dates” changes nothing that anyone can see',
       'bugs.js',
@@ -262,6 +283,12 @@ export const mutants = {
   'has no accessibility problems in light mode': [
     ['the page does not say its language', 'index.html', '<html lang="en">', '<html>'],
     ['the code in the rows is too dark', 'style.css', 'color: #e9ebec;', 'color: #4a4f57;'],
+    [
+      'text in the control room is too dark',
+      'style.css',
+      '.control p {\n  color: #c9cdd0;',
+      '.control p {\n  color: #7f848c;',
+    ],
   ],
   'has no accessibility problems in dark mode': [
     ['grey text is too dark in dark mode', 'style.css', 'light-dark(#565b61, #b3b8bd)', '#565b61'],
@@ -300,7 +327,36 @@ export const mutants = {
       'if (false) await drive(0,',
     ],
     ['the car stands wrong if the window changes on the way', 'app.js', '  stayAtWall(); //', '  //'],
+    [
+      'the black box is wrong if the window changes on the way',
+      'scene.js',
+      'const x = isOver ? to : ',
+      'const x = ',
+    ],
     ['nothing moves for anyone', 'scene.js', 'isCalm = () => calm.matches', 'isCalm = () => true'],
+  ],
+  'draws how fast the car was, right under the road': [
+    ['the curve is not under the car', 'scene.js', '[start + place * way,', '[place * way,'],
+    ['the car is 1000 times too fast', 'scene.js', '(metres / RACE) * 3600', '(metres / RACE) * 3_600_000'],
+    ['the curve stays behind when the window changes', 'scene.js', '  drawRace();\n});', '});'],
+    [
+      'the lines are counted from the edge of the window',
+      'scene.js',
+      "document.body.style.setProperty('--zero',",
+      "document.body.style.setProperty('--edge',",
+    ],
+    [
+      'the black box is at the wall while the car drives',
+      'scene.js',
+      "note.textContent = isRace ? 'Recording' : 'Going back to the start';",
+      '',
+    ],
+    [
+      'in a very narrow window, the race is taken for the way back',
+      'scene.js',
+      'const isRace = position === 0;',
+      'const isRace = to > position;',
+    ],
   ],
   'switches and page still agree after a visit to another page': [
     ['switches come back switched on, but the page is healthy', 'index.html', ' autocomplete="off"', ''],
@@ -314,14 +370,25 @@ export const mutants = {
   'counts up to the number that a screen reader hears': [
     ['a drum shows the wrong digit', 'index.html', '--n:4;--from:1', '--n:5;--from:1'],
     ['the drums stop between two digits', 'style.css', '(10 + var(--n)) * -5%', '(10 + var(--n)) * -4.9%'],
-    ['the drums never turn', 'app.js', "'.bars li, .meter'", "'.bars li'"],
+    ['the drums never turn', 'app.js', "'.bars li, .meter, .shot'", "'.bars li, .shot'"],
     ['the drums jump to the number', 'style.css', '@keyframes count {', '@keyframes never {'],
+  ],
+  'scans each project picture when it comes into view': [
+    ['the scanner never starts', 'app.js', "'.bars li, .meter, .shot'", "'.bars li, .meter'"],
   ],
   'lists every tool that a project names': [
     ['a tool from a project is missing in the list', 'index.html', '>Kotlin</a>', '>Cobol</a>'],
   ],
   'leads from a tool to a project that names it': [
     ['a tool leads to the wrong project', 'index.html', '<a href="#riffle">Swift', '<a href="#pulse">Swift'],
+  ],
+  'can be read in high contrast': [
+    [
+      'the metres are light grey on white',
+      'style.css',
+      '    fill: CanvasText;\n    color: CanvasText;\n',
+      '',
+    ],
   ],
   'has no bugs on paper': [
     [
@@ -347,6 +414,12 @@ export const mutants = {
       'async function drive(x, duration, easing) {\n  if (true) {',
     ],
     ['the jars still come down', 'scene.js', 'if (!isCalm()) await Promise.all(', 'await Promise.all('],
+    [
+      'a black box with nothing in it',
+      'style.css',
+      '  .recorder,\n  .hud b {\n    display: none; /* the car does not drive',
+      '  .hud b {\n    display: none; /* the car does not drive',
+    ],
     ['the page still glides', 'app.js', "behavior: isCalm() ? 'instant' : 'smooth'", "behavior: 'smooth'"],
     [
       'the styles still move',
@@ -369,6 +442,12 @@ export const mutants = {
       'checks.js',
       'response.ok ? response.json() : undefined',
       'response.json()',
+    ],
+    [
+      'the dial counts a check that did not run',
+      'app.js',
+      '${results.length - skipped} pass',
+      '${results.length} pass',
     ],
   ],
   'works with a keyboard alone': [

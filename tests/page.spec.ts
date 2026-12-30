@@ -1,6 +1,6 @@
 // Is it a good page, for everyone and on every screen?
 import AxeBuilder from '@axe-core/playwright';
-import type { Route } from '@playwright/test';
+import type { Page, Route } from '@playwright/test';
 import { mutants } from '../mutants/list.mjs';
 import { allBugs, expect, github, test } from './portfolio';
 
@@ -58,6 +58,23 @@ test('stays where a link leads, and tests itself once the car is in sight', asyn
   await portfolio.finish();
 });
 
+/** Where the curve in the black box starts and ends, how far the car drove, and what the box says about it. */
+const readBlackBox = (page: Page) =>
+  page.evaluate(() => {
+    const [car, wall] = ['#car', '.barrier'].map((it) => document.querySelector(it)!);
+    const curve = document.querySelectorAll('.recorder path')[1].getBoundingClientRect();
+    const driven = new DOMMatrix(getComputedStyle(car).transform).e;
+    const bumper = wall.getBoundingClientRect().left; // it touches the wall now
+    const grid = parseFloat(getComputedStyle(document.body).getPropertyValue('--zero'));
+    return {
+      startsOff: Math.abs(curve.left - (bumper - driven)),
+      endsOff: Math.abs(curve.right - bumper),
+      gridOff: Math.abs(curve.left - grid),
+      average: ((driven / car.clientWidth) * 2 * 3.6) / 1.15, // in km/h: the car is 2 m long and needs 1.15 s
+      speed: Number(document.querySelector('.recorder .speed')!.textContent),
+    };
+  });
+
 test('keeps the car at the wall when the window changes size', async ({ portfolio, page, isMobile }) => {
   test.skip(isMobile, 'a phone can only be turned');
   await page.goto('/?bug=dates');
@@ -74,11 +91,43 @@ test('keeps the car at the wall when the window changes size', async ({ portfoli
       return Math.abs(car.right - wall.left);
     });
   await expect.poll(gap).toBeLessThan(10);
+  const { endsOff, average, speed } = await readBlackBox(page);
+  expect(endsOff, 'where the curve ends').toBeLessThan(6);
+  expect(speed, 'in a hall of this size').toBeLessThanOrEqual(Math.ceil(average * 5));
   await page.setViewportSize({ width: 1100, height: 900 }); // and afterwards
   await expect.poll(gap).toBeLessThan(10);
 
   await portfolio.crash.click();
   await expect.poll(gap, { intervals: [100] }).toBeGreaterThan(300); // back to the start for the next test
+});
+
+test('draws how fast the car was, right under the road', async ({ portfolio, page, isMobile }) => {
+  await portfolio.open();
+  const box = page.locator('.recorder');
+  await expect(box).toContainText(/km\/h at the wall, measured in \d+ frames/);
+  const { startsOff, endsOff, gridOff, average, speed } = await readBlackBox(page);
+  expect(startsOff, 'under the bumper, before the race').toBeLessThan(6);
+  expect(endsOff, 'under the wall').toBeLessThan(6);
+  expect(gridOff, 'the lines are counted from 0 m').toBeLessThan(6);
+  expect(speed).toBeGreaterThanOrEqual(Math.floor(average)); // it only gets faster on the way
+  expect(speed).toBeLessThanOrEqual(Math.ceil(average * 5));
+
+  if (!isMobile) {
+    await page.setViewportSize({ width: 700, height: 800 }); // here the way is shorter, but the car isn't
+    await expect.poll(async () => (await readBlackBox(page)).endsOff).toBeLessThan(6);
+    const smaller = await readBlackBox(page);
+    expect(smaller.speed, 'a shorter way in the same time').toBeLessThan(speed);
+    expect(smaller.gridOff).toBeLessThan(6);
+  }
+  await portfolio.crash.click();
+  await expect(box).not.toContainText('at the wall'); // the next race is on
+  await expect(box).toContainText('at the wall');
+
+  await page.setViewportSize({ width: 280, height: 600 }); // so narrow that the wall is behind the bumper
+  await portfolio.crash.click();
+  await portfolio.finish();
+  await expect(box).toContainText('at the wall');
+  await expect(box.locator('path').last(), 'the line where it hit the wall').toHaveAttribute('d', /V/);
 });
 
 test('switches and page still agree after a visit to another page', async ({ portfolio, page }) => {
@@ -147,6 +196,15 @@ test('counts up to the number that a screen reader hears', async ({ page }) => {
   }
 });
 
+test('scans each project picture when it comes into view', async ({ page }) => {
+  await page.goto('/');
+  for (const picture of await page.locator('.shot').all()) {
+    await picture.scrollIntoViewIfNeeded();
+    const scanner = () => picture.evaluate((it) => getComputedStyle(it, '::after').animationName);
+    await expect.poll(scanner).toBe('read');
+  }
+});
+
 test('lists every tool that a project names', async ({ page }) => {
   await page.goto('/');
   const list = await page.locator('#tools li').allTextContents();
@@ -172,6 +230,15 @@ test('leads from a tool to a project that names it', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Riffle' })).toBeInViewport();
 });
 
+test('can be read in high contrast', async ({ portfolio, page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'only Chromium can pretend');
+  for (const colorScheme of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme, forcedColors: 'active' });
+    await portfolio.open();
+    await expect(portfolio.sign, colorScheme).toContainText('All 10 checks pass');
+  }
+});
+
 test('has no bugs on paper', async ({ portfolio, page }) => {
   const dates = page.locator('.job:nth-of-type(2) .when');
   await portfolio.open('?bug=dates');
@@ -195,6 +262,7 @@ test('can be read without JavaScript', async ({ browser, baseURL }) => {
   await expect(page.getByRole('heading', { name: 'Senior SDET and software engineer' })).toBeVisible();
   await expect(page.getByText('The checks need JavaScript')).toBeVisible();
   await expect(page.getByRole('button')).toHaveCount(0); // no button that does nothing
+  await expect(page.getByText('Black box')).toBeHidden(); // nothing to record
   await context.close();
 });
 
@@ -207,6 +275,7 @@ test('stands still for people who ask for less motion', async ({ portfolio, page
   });
   await portfolio.open('?bug=dates');
   await expect(portfolio.sign).toContainText('1 bug found');
+  await expect(page.getByText('Black box')).toBeHidden(); // the car did not drive
   await portfolio.showMe.click();
   const top = await portfolio.box.evaluate((box) => box.getBoundingClientRect().top);
   expect(top, 'the page jumps there, it does not glide').toBeLessThan(page.viewportSize()!.height);
@@ -228,6 +297,7 @@ for (const [what, answer] of Object.entries(badDays)) {
     await portfolio.open();
     await expect(portfolio.sign).toContainText('9 checks pass');
     await expect(portfolio.sign).toContainText('1 skipped');
+    await expect(page.locator('.dial')).toHaveText('9 of 9 pass');
   });
 }
 

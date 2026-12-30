@@ -29,6 +29,12 @@ function sourceOf(run) {
   return [first, ...rest.map((line) => line.slice(indent))].join('\n');
 }
 
+// The dial has a piece for every check, clockwise. (The sign says the same to a screen reader.)
+const dial = $('.dial svg');
+dial.innerHTML = checks
+  .map((_, i) => `<circle r="50" pathLength="${checks.length}" stroke-dashoffset="${-i}"/>`)
+  .join('');
+
 const rows = new Map();
 for (const { id, name, why, run } of checks) {
   const mark = element('span', { className: 'mark', role: 'img', ariaLabel: 'Not run yet' });
@@ -42,13 +48,17 @@ for (const { id, name, why, run } of checks) {
     element('p', { className: 'why' }, why),
     code,
   );
-  rows.set(id, { row: element('li', {}, details), mark, note });
+  const row = element('li', {}, details);
+  const piece = dial.children[rows.size];
+  for (const lamp of [row, piece]) lamp.style.setProperty('--i', rows.size); // they light up in this order
+  rows.set(id, { row, mark, note, piece });
 }
 $('#checks').replaceChildren(...[...rows.values()].map(({ row }) => row));
 
 function showResult({ id, status, note = '', wanted, found, culprit }) {
-  const { row, mark, note: noteText } = rows.get(id);
+  const { row, mark, note: noteText, piece } = rows.get(id);
   row.className = status;
+  piece.setAttribute('class', status);
   mark.ariaLabel = { passed: 'Passed:', failed: 'Failed:', skipped: 'Skipped:' }[status];
   noteText.textContent = note;
   row.querySelector('.fault')?.remove();
@@ -154,6 +164,8 @@ function say(state, title, note) {
 function sayResult(results, failed) {
   const passed = results.filter(({ status }) => status === 'passed').length;
   const skipped = results.length - passed - failed;
+  $('#score').textContent = passed;
+  $('#score + span').textContent = `of ${results.length - skipped} pass`;
   if (failed === 1) say('failed', '1 bug found', 'It fell right out');
   else if (failed) say('failed', `${failed} bugs found`, 'They fell right out');
   else if (skipped) say('passed', `${passed} checks pass`, `${skipped} skipped`);
@@ -163,6 +175,8 @@ function sayResult(results, failed) {
 /** After a change, the last results no longer fit the page. */
 function forgetResults() {
   whereButton.hidden = true;
+  $('#score').textContent = '–';
+  for (const { mark } of rows.values()) mark.ariaLabel = 'Not run yet';
   for (const button of document.querySelectorAll('.fault .button')) button.remove();
   if (!running) say('changed', 'Not tested yet', 'Something has changed');
 }
@@ -241,9 +255,9 @@ function browserName() {
   return [browser ?? 'your browser', system].filter(Boolean).join(' on ');
 }
 
-/* ---------- the bars in "What got better at work", and the numbers of the three apps ---------- */
+/* ---------- bars that shrink, numbers that count, and pictures that are scanned ---------- */
 
-// A bar shrinks and a number counts when it comes into view, not while nobody sees it.
+// They move when they come into view, not while nobody sees it.
 const show = new IntersectionObserver((entries) => {
   for (const { isIntersecting, target } of entries) {
     if (!isIntersecting) continue;
@@ -251,7 +265,7 @@ const show = new IntersectionObserver((entries) => {
     show.unobserve(target);
   }
 });
-document.querySelectorAll('.bars li, .meter').forEach((item) => show.observe(item));
+document.querySelectorAll('.bars li, .meter, .shot').forEach((item) => show.observe(item));
 
 /* ---------- start ---------- */
 

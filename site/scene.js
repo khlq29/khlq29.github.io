@@ -1,4 +1,5 @@
-// The test hall: a car that drives into a wall, bugs that fall out of it, and jars that catch them.
+// The test hall: a car that drives into a wall, bugs that fall out of it, jars that catch them,
+// and a black box that records how fast the car was.
 
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const hero = document.querySelector('.hero');
@@ -17,6 +18,7 @@ export const isCalm = () => calm.matches;
 /* ---------- driving ---------- */
 
 let position = 0; // how far the car has driven, in px
+const RACE = 1150; // how many ms it needs to the wall
 
 const distanceToWall = () => wall.offsetLeft - car.offsetLeft - car.offsetWidth * 0.985;
 
@@ -33,12 +35,14 @@ async function drive(x, duration, easing) {
       wheel.animate({ transform: ['rotate(0)', turn] }, { duration, easing });
     }
     const move = [`translateX(${position}px)`, `translateX(${x}px)`];
-    await car.animate({ transform: move }, { duration, easing }).finished;
+    const trip = car.animate({ transform: move }, { duration, easing });
+    record(trip, x);
+    await trip.finished;
   }
   park(x);
 }
 
-export const driveToWall = () => drive(distanceToWall(), 900, 'cubic-bezier(.6,.04,.9,.5)');
+export const driveToWall = () => drive(distanceToWall(), RACE, 'cubic-bezier(.6,.04,.9,.5)');
 
 export async function driveBack() {
   car.classList.remove('crashed', 'happy');
@@ -48,6 +52,85 @@ export async function driveBack() {
 
 /** The hall can change size while the car stands at the wall. */
 export const stayAtWall = () => position && park(distanceToWall());
+
+/* ---------- the black box ---------- */
+
+const CAR = 2; // metres: one large square on the wall behind it is 1 m
+const recorder = document.querySelector('.recorder svg');
+const [area, curve, dots, stop] = recorder.querySelectorAll('path');
+const [zero, end] = recorder.querySelectorAll('text');
+const note = document.querySelector('#ride');
+
+// Places and speeds go from 0 to 1, so they still fit when the window changes its size. Place 1 is the wall.
+// Speed 1 is 5 times the average speed of a race: that is how fast the car gets.
+let race = [[0, 0]]; // the place and the speed in every frame
+let speed = 0; // now
+
+/** Looks at the car in every frame until it stands still. On the way back, the tape is rewound. */
+function record(trip, to) {
+  const isRace = position === 0;
+  const way = Math.abs(to - position);
+  const looks = [[0, isRace ? 0 : 1]]; // when and where
+  if (isRace) race = [[0, 0]];
+  note.textContent = isRace ? 'Recording' : 'Going back to the start';
+
+  requestAnimationFrame(function look() {
+    const isOver = trip.playState !== 'running';
+    const x = isOver ? to : new DOMMatrix(getComputedStyle(car).transform).e;
+    const place = Math.abs(x) / way;
+    const ms = trip.currentTime;
+    const before = looks.findLast(([then]) => ms - then >= 24); // browsers round their clocks: a shorter time says little
+    looks.push([ms, place]);
+    if (before) {
+      speed = ((Math.abs(place - before[1]) / (ms - before[0])) * RACE) / 5;
+      if (isRace) race.push([place, speed]);
+      else race = race.filter(([passed]) => passed <= place);
+      if (place === 0) speed = 0; // back at the start, the car stands still
+      drawRace();
+    }
+    if (!isOver) requestAnimationFrame(look);
+    else if (isRace)
+      note.textContent = `at the wall, measured in ${race.length - 1} frames. The car is 2 m long.`;
+  });
+}
+
+/** Draws each speed right under the place where the bumper was at that moment. */
+function drawRace() {
+  const way = distanceToWall();
+  const start = wall.offsetLeft - way;
+  const metres = (Math.abs(way) / car.offsetWidth) * CAR;
+  const bottom = recorder.getBoundingClientRect().height;
+  const points = race.map(([place, fast]) => [start + place * way, bottom * (1 - fast)]);
+  const apart = []; // on a phone, a dot for every frame would hide the curve
+  for (const [x, y] of points) {
+    const [lastX, lastY] = apart.at(-1) ?? [-99, 0];
+    if (Math.hypot(x - lastX, y - lastY) >= 7) apart.push([x, y]);
+  }
+  const path = (list, between) => list.map((point) => point.map((it) => it.toFixed(1))).join(between);
+  const line = path(points, 'L');
+  const hasHit = race.at(-1)[0] > 0.99;
+  curve.setAttribute('d', `M${line}`);
+  area.setAttribute('d', `M${line}V${bottom}H${start}`);
+  dots.setAttribute('d', `M${path(apart, 'h0M')}h0`);
+  stop.setAttribute('d', hasHit ? `M${path(points.slice(-1))}V${bottom}` : '');
+
+  const kmh = Math.round(speed * 5 * (metres / RACE) * 3600);
+  for (const text of document.querySelectorAll('.speed')) text.textContent = kmh;
+  end.textContent = `${metres.toFixed(1)} m`;
+  zero.style.display = way < 60 ? 'none' : ''; // on a small phone there is no room for both
+  zero.setAttribute('x', start);
+  end.setAttribute('x', wall.offsetLeft);
+  for (const text of [zero, end]) text.setAttribute('y', bottom + 20);
+}
+
+const follow = new ResizeObserver(() => {
+  // The lines on the wall and in the black box are counted from 0 m.
+  const edge = track.getBoundingClientRect().left - hero.getBoundingClientRect().left;
+  document.body.style.setProperty('--zero', `${edge + wall.offsetLeft - distanceToWall()}px`);
+  drawRace();
+});
+follow.observe(hero); // as wide as the window
+follow.observe(recorder);
 
 /* ---------- the hit ---------- */
 
