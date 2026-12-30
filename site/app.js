@@ -241,17 +241,17 @@ function browserName() {
   return [browser ?? 'your browser', system].filter(Boolean).join(' on ');
 }
 
-/* ---------- the bars in "What got better at work" ---------- */
+/* ---------- the bars in "What got better at work", and the numbers of the three apps ---------- */
 
-// Each bar shrinks when it comes into view, not while nobody sees it.
-const bars = new IntersectionObserver((entries) => {
+// A bar shrinks and a number counts when it comes into view, not while nobody sees it.
+const show = new IntersectionObserver((entries) => {
   for (const { isIntersecting, target } of entries) {
     if (!isIntersecting) continue;
     target.classList.add('seen');
-    bars.unobserve(target);
+    show.unobserve(target);
   }
 });
-document.querySelectorAll('.bars li').forEach((bar) => bars.observe(bar));
+document.querySelectorAll('.bars li, .meter').forEach((item) => show.observe(item));
 
 /* ---------- start ---------- */
 

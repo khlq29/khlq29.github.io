@@ -65,6 +65,7 @@ body {
 h1,
 h2,
 h3,
+h4,
 p,
 ul {
   margin: 0;
@@ -93,7 +94,8 @@ h2 {
   font-weight: 720;
   text-wrap: balance;
 }
-h3 {
+h3,
+h4 {
   font-size: 23px;
   line-height: 1.2;
   letter-spacing: -0.012em;
@@ -867,8 +869,99 @@ figcaption {
 .project p {
   margin-top: 14px;
 }
+.project .plates {
+  margin-top: 18px;
+}
 .project .button {
   margin-top: 8px;
+}
+
+/* the three apps that came from Linux */
+.from {
+  margin-top: clamp(56px, 6vw, 84px);
+  font-size: clamp(28px, 3vw, 38px);
+}
+.from + p {
+  max-width: 62ch;
+  margin-top: 14px;
+}
+.apps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  column-gap: clamp(24px, 3.4vw, 48px);
+  margin-top: 30px;
+}
+.apps article {
+  display: grid;
+  grid-row: span 6; /* picture, name, text, number, tools and link stand level in all three */
+  grid-template-rows: subgrid;
+  row-gap: 14px;
+}
+.apps img {
+  width: 100%;
+  margin-bottom: 6px;
+  border-radius: 12px;
+}
+.apps a {
+  display: inline-block; /* 44 px high for a thumb, and nothing moves */
+  padding-block: 9px;
+  margin-block: -9px;
+}
+.meter {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-weight: 640;
+  line-height: 1.25;
+}
+.drums {
+  display: flex;
+  flex: none;
+  gap: 2px;
+  padding: 4px;
+  border-radius: 7px;
+  background: #17181b;
+  box-shadow: 0 0 0 1px light-dark(transparent, #6a7078);
+}
+.drums i {
+  width: 1.1em; /* in em, so that the drums grow with their digits */
+  height: 1.6em;
+  overflow: hidden;
+  border-radius: 3px;
+  background: #3a3e45;
+  color: #fff;
+  font:
+    700 20px/1.6 Geist,
+    sans-serif;
+  text-align: center;
+  position: relative;
+}
+.drums i::before {
+  content: '0\a 1\a 2\a 3\a 4\a 5\a 6\a 7\a 8\a 9\a 0\a 1\a 2\a 3\a 4\a 5\a 6\a 7\a 8\a 9';
+  display: block;
+  white-space: pre;
+  /* the digits stand on the drum twice, so it only ever turns forwards */
+  transform: translateY(calc((10 + var(--n)) * -5%));
+}
+.drums i::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(rgb(0 0 0/0.6), transparent 38% 62%, rgb(0 0 0/0.6));
+}
+.seen .drums i::before {
+  animation: count 1.6s cubic-bezier(0.3, 0, 0.15, 1) backwards;
+}
+.seen .drums i:nth-last-child(2)::before {
+  animation-duration: 1.9s;
+}
+.seen .drums i:last-child::before {
+  animation-duration: 2.2s;
+}
+@keyframes count {
+  from {
+    transform: translateY(calc(var(--from) * -5%));
+  }
 }
 .more.two {
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -878,6 +971,9 @@ figcaption {
 }
 .more p + p {
   margin-top: 8px;
+}
+.more .plates {
+  margin-block: 14px;
 }
 .more article {
   border-top: 4px solid var(--text);
@@ -893,43 +989,50 @@ figcaption {
 .plates {
   display: flex;
   flex-wrap: wrap;
+  align-content: start; /* no plate grows when the row next to it is taller */
   gap: 10px;
 }
 .plates li {
   padding: 7px 15px 8px;
-  border: 2px solid #17181b;
+  border: 2px solid var(--letters, #17181b);
   border-radius: 7px;
-  outline: 2px solid var(--plate, var(--yellow));
+  outline: var(--rim, 2px solid var(--plate, var(--yellow)));
   background: var(--plate, var(--yellow));
-  color: #17181b;
+  color: var(--letters, #17181b);
   font-weight: 700;
   font-size: 17px;
   line-height: 1.25;
 }
-.plates.white {
+.plates.small {
+  gap: 7px;
+}
+.plates.small li {
+  padding: 3px 9px 4px;
+  border-width: 1.5px;
+  border-radius: 5px;
+  outline-width: 1.5px;
+  font-size: 14px;
+}
+/* a colour for a whole row, or for one plate */
+.white {
   --plate: #fff;
+  --rim: 1px solid light-dark(#17181b, #fff);
 }
-.plates.white li {
-  outline-color: light-dark(#17181b, #fff);
-  outline-width: 1px;
+.black {
+  --plate: #17181b;
+  --letters: var(--yellow);
 }
-.plates.black li {
-  background: #17181b;
-  color: var(--yellow);
-  border-color: var(--yellow);
-  outline-color: #17181b;
+.green {
+  --plate: #0e7a42;
+  --letters: #fff;
 }
-.plates.green li {
-  background: #0e7a42;
-  color: #fff;
-  border-color: #fff;
-  outline-color: #0e7a42;
+.blue {
+  --plate: #1a5ca8;
+  --letters: #fff;
 }
-.plates.blue li {
-  background: #1a5ca8;
-  color: #fff;
-  border-color: #fff;
-  outline-color: #1a5ca8;
+.red {
+  --plate: #c22a20;
+  --letters: #fff;
 }
 footer .wrap {
   display: flex;
@@ -1048,6 +1151,18 @@ footer h2 + p {
     grid-template-columns: 216px minmax(0, 1fr);
     column-gap: 24px;
   }
+  .apps {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 40px;
+  }
+  .apps article {
+    grid-row: auto;
+    grid-template: none / minmax(0, 5fr) minmax(0, 7fr);
+    gap: 10px 28px;
+  }
+  .apps img {
+    grid-row: 1 / span 5;
+  }
   .three svg {
     height: 90px; /* the pictures are 360 by 150 */
     grid-row: 1/3;
@@ -1117,6 +1232,20 @@ footer h2 + p {
     height: 140px;
     grid-row: auto;
   }
+  .apps article {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 12px;
+  }
+  .apps img {
+    grid-row: auto;
+  }
+  #tools .plates {
+    gap: 8px;
+  }
+  #tools .plates li {
+    padding: 4px 11px 5px;
+    font-size: 16px;
+  }
   summary {
     grid-template-columns: 24px minmax(0, 1fr);
   }
@@ -1161,6 +1290,9 @@ footer h2 + p {
   #bugs input {
     box-shadow: 0 0 0 2px CanvasText;
   }
+  .drums i {
+    outline: 1px solid;
+  }
   .bars i {
     background-color: #c9cdd0;
     outline: 2px solid CanvasText;
@@ -1190,6 +1322,8 @@ footer h2 + p {
   .lead .big + p,
   .three svg,
   .project img,
+  .apps img,
+  .drums,
   .roller,
   .road::before,
   .stone,
@@ -1242,8 +1376,13 @@ footer h2 + p {
   }
   h3,
   .project h3,
+  .from,
   #tools h3 {
     font-size: 12pt;
+    break-after: avoid;
+  }
+  h4 {
+    font-size: 11pt;
     break-after: avoid;
   }
   .intro,
@@ -1259,10 +1398,27 @@ footer h2 + p {
     padding: 0;
     gap: 12pt;
   }
-  .project {
+  .project,
+  .from,
+  .apps {
     margin-top: 10pt;
   }
+  .three,
+  .project,
+  .apps,
+  .apps article,
+  .meter {
+    display: block; /* also because Safari chooses the columns by the window, not by the paper */
+  }
+  .three article + article {
+    margin-top: 12pt;
+  }
+  .apps article + article {
+    margin-top: 6pt;
+  }
   .project p,
+  .from + p,
+  .apps p,
   .three li,
   .job li {
     margin-top: 3pt;
@@ -1296,13 +1452,17 @@ footer h2 + p {
   #tools h3 {
     margin: 8pt 0 4pt;
   }
-  .plates {
+  #tools .plates {
     gap: 4pt;
   }
-  .plates li,
-  .plates.green li,
-  .plates.blue li,
-  .plates.black li {
+  .plates.small {
+    display: none; /* the big list has them all */
+  }
+  .meter .hidden {
+    position: static; /* the number as text: the drums are gone */
+    clip-path: none;
+  }
+  #tools .plates li {
     padding: 1pt 5pt;
     border: 1px solid #000;
     outline: 0;

@@ -311,6 +311,15 @@ export const mutants = {
   'draws each bar as short as its number says': [
     ['a bar shows the opposite of its number', 'index.html', '--left:10%', '--left:90%'],
   ],
+  'counts up to the number that a screen reader hears': [
+    ['a drum shows the wrong digit', 'index.html', '--n:4;--from:1', '--n:5;--from:1'],
+    ['the drums stop between two digits', 'style.css', '(10 + var(--n)) * -5%', '(10 + var(--n)) * -4.9%'],
+    ['the drums never turn', 'app.js', "'.bars li, .meter'", "'.bars li'"],
+    ['the drums jump to the number', 'style.css', '@keyframes count {', '@keyframes never {'],
+  ],
+  'lists every tool that a project names': [
+    ['a tool from a project is missing in the list', 'index.html', '<li>Kotlin</li>', '<li>Java</li>'],
+  ],
   'has no bugs on paper': [
     [
       'the printed page has the bugs in it',

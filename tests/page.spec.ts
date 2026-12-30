@@ -114,6 +114,49 @@ test('draws each bar as short as its number says', async ({ page }) => {
   }
 });
 
+test('counts up to the number that a screen reader hears', async ({ page }) => {
+  await page.goto('/');
+  for (const meter of await page.locator('.meter').all()) {
+    const [number, start = '0'] = (await meter.textContent())!.match(/\d+/g)!;
+    const drums = meter.locator('.drums i');
+    const shown = () =>
+      drums.evaluateAll((all) =>
+        all
+          .map((drum) => {
+            const { transform } = getComputedStyle(drum, '::before');
+            const turned = -new DOMMatrix(transform).f / drum.clientHeight; // in digits
+            return Number(turned.toFixed(1)) % 10;
+          })
+          .join(''),
+      );
+    await meter.scrollIntoViewIfNeeded();
+    await expect(meter).toHaveClass(/seen/); // now the drums turn
+    await expect.poll(shown).toBe(number);
+    await meter.evaluate((it) => {
+      it.classList.remove('seen');
+      it.getAnimations({ subtree: true }); // the browser forgets the first turn
+      it.classList.add('seen');
+      for (const turn of it.getAnimations({ subtree: true })) {
+        turn.pause();
+        turn.currentTime = 0;
+      }
+    });
+    expect(Number(await shown()), 'where they start').toBe(Number(start));
+  }
+});
+
+test('lists every tool that a project names', async ({ page }) => {
+  await page.goto('/');
+  const list = await page.locator('#tools li').allTextContents();
+  const named = await page.locator('#projects .plates li').allTextContents();
+  expect(named.length).toBeGreaterThan(10);
+  expect(named.filter((tool) => !list.includes(tool))).toEqual([]);
+  expect(
+    list.filter((tool, i) => list.indexOf(tool) !== i),
+    'twice in the list',
+  ).toEqual([]);
+});
+
 test('has no bugs on paper', async ({ portfolio, page }) => {
   const dates = page.locator('.job:nth-of-type(2) .when');
   await portfolio.open('?bug=dates');
