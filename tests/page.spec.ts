@@ -216,8 +216,12 @@ test('plays the picture of each skill, and again when somebody asks', async ({ p
       );
     await picture.scrollIntoViewIfNeeded();
     await expect(picture).toHaveClass('seen'); // it plays now
-    await picture.evaluate((it) => it.getAnimations({ subtree: true }).forEach((move) => move.finish()));
-    expect(await moves()).toEqual([]);
+    // Both in one go: the page has moved, and a mouse that is now on the picture may start it again.
+    const left = await picture.evaluate((it) => {
+      it.getAnimations({ subtree: true }).forEach((move) => move.finish());
+      return it.getAnimations({ subtree: true }).length;
+    });
+    expect(left).toBe(0);
 
     await (isMobile ? picture.tap() : skill.hover());
     const ends = await moves();
