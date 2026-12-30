@@ -302,6 +302,11 @@ test('leads from a tool to a project that names it', async ({ page }) => {
     const tools = await project.locator('.plates li').allTextContents();
     expect(tools).toContain(await link.textContent());
   }
+  const row = page.locator('#tools .plates.white');
+  await row.scrollIntoViewIfNeeded();
+  await expect(row).toHaveClass(/seen/);
+  // The plates pop in first. A robot that clicks meanwhile misses them.
+  await expect.poll(() => row.evaluate((it) => it.getAnimations({ subtree: true }).length)).toBe(0);
   await links.filter({ hasText: 'Swift' }).click();
   await expect(page.getByRole('heading', { name: 'Riffle' })).toBeInViewport();
 });
@@ -361,8 +366,11 @@ test('stands still for people who ask for less motion', async ({ portfolio, page
   expect(top, 'the page jumps there, it does not glide').toBeLessThan(page.viewportSize()!.height);
   await portfolio.crash.click(); // the car goes back and hits the wall again
   await expect(portfolio.sign).toContainText('All 10 checks pass');
-  await page.getByRole('button', { name: 'Wave back' }).click();
-  await expect(page.locator('.visitor p')).not.toHaveText('Hi!'); // another greeting, without a wave
+  const visitor = page.locator('.visitor');
+  await visitor.scrollIntoViewIfNeeded();
+  await expect(visitor).toHaveClass(/seen/); // it is there at once
+  await visitor.getByRole('button', { name: 'Wave back' }).click();
+  await expect(visitor.locator('p')).not.toHaveText('Hi!'); // another greeting, without a wave
   expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
   expect(problems).toEqual([]);
 });
