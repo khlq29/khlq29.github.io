@@ -205,6 +205,82 @@ test('scans each project picture when it comes into view', async ({ page }) => {
   }
 });
 
+test('plays the picture of each skill, and again when somebody asks', async ({ page, isMobile }) => {
+  await page.goto('/');
+  for (const skill of await page.locator('.three article').all()) {
+    const picture = skill.locator('svg');
+    /** When each of the moves is over, in ms. */
+    const moves = () =>
+      picture.evaluate((it) =>
+        it.getAnimations({ subtree: true }).map(({ effect }) => Number(effect!.getComputedTiming().endTime)),
+      );
+    await picture.scrollIntoViewIfNeeded();
+    await expect(picture).toHaveClass('seen'); // it plays now
+    await picture.evaluate((it) => it.getAnimations({ subtree: true }).forEach((move) => move.finish()));
+    expect(await moves()).toEqual([]);
+
+    await (isMobile ? picture.tap() : skill.hover());
+    const ends = await moves();
+    expect(ends.length).toBeGreaterThan(0);
+    expect(Math.max(...ends), 'what moves by itself stops within 5 seconds').toBeLessThan(5000);
+  }
+});
+
+test('stamps the plates and lights up the lists when they come into view', async ({ page }) => {
+  await page.goto('/');
+  const waiting = () =>
+    page.evaluate(() => {
+      const without = (move: string, things: string, part?: string) =>
+        [...document.querySelectorAll(things)].filter(
+          (it) => getComputedStyle(it, part).animationName !== move,
+        ).length;
+      return without('stamp', '#tools li') + without('spark', '.three li, .job li', '::before');
+    });
+  expect(await waiting()).toBeGreaterThan(100);
+  await page.evaluate(async () => {
+    for (let y = 0; y < document.body.scrollHeight; y += innerHeight / 2) {
+      scrollTo({ top: y, behavior: 'instant' });
+      for (let i = 0; i < 3; i += 1) await new Promise(requestAnimationFrame);
+    }
+  });
+  await expect.poll(waiting).toBe(0);
+});
+
+test('sends a visitor who says hi, in another language after every click', async ({ page }) => {
+  await page.goto('/');
+  const visitor = page.locator('.visitor');
+  const words = visitor.locator('p');
+  const car = visitor.getByRole('button', { name: 'Wave back' });
+  await expect(car.locator('svg'), 'not here yet').toBeHidden();
+  const arm = car.locator('.forearm');
+  const onTheWay = await visitor.evaluate(async (it) => {
+    it.scrollIntoView();
+    for (let i = 0; i < 300 && !it.matches('.driving'); i += 1) await new Promise(requestAnimationFrame);
+    const button = it.querySelector('button')!;
+    button.dispatchEvent(new PointerEvent('pointerenter')); // somebody is early
+    button.click();
+    const { scrollWidth, clientWidth } = document.documentElement;
+    return {
+      extraWidth: scrollWidth - clientWidth, // it comes from outside
+      waves: it.querySelector('.forearm')!.getAnimations().length,
+    };
+  });
+  expect(onTheWay).toEqual({ extraWidth: 0, waves: 0 });
+  await expect(words).toBeVisible(); // once the car has stopped
+  await expect(words).toHaveText('Hi!');
+  expect(await arm.evaluate((it) => it.getAnimations().length), 'and now it waves').toBe(1);
+  await expect(car.locator('svg')).toBeInViewport();
+
+  const said: string[] = [];
+  for (let i = 0; i < 7; i += 1) {
+    await car.click();
+    said.push(await words.evaluate((it) => `${it.lang}: ${it.textContent}`));
+  }
+  expect(new Set(said).size, said.join(', ')).toBe(7);
+  expect(new Set(said.map((it) => it.split(':')[0])).size, 'each says which language it is').toBe(7);
+  expect(said.at(-1)).toBe('en: Hi!');
+});
+
 test('lists every tool that a project names', async ({ page }) => {
   await page.goto('/');
   const list = await page.locator('#tools li').allTextContents();
@@ -263,10 +339,14 @@ test('can be read without JavaScript', async ({ browser, baseURL }) => {
   await expect(page.getByText('The checks need JavaScript')).toBeVisible();
   await expect(page.getByRole('button')).toHaveCount(0); // no button that does nothing
   await expect(page.getByText('Black box')).toBeHidden(); // nothing to record
+  for (const part of ['.walk', '.drop', '.carry', '.drive', '.visitor p', '.visitor svg'])
+    await expect(page.locator(part), 'the pictures are complete').toBeVisible();
   await context.close();
 });
 
 test('stands still for people who ask for less motion', async ({ portfolio, page }) => {
+  const problems: string[] = [];
+  page.on('pageerror', (error) => problems.push(error.message));
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.addInitScript(() => {
     Element.prototype.animate = () => {
@@ -281,7 +361,10 @@ test('stands still for people who ask for less motion', async ({ portfolio, page
   expect(top, 'the page jumps there, it does not glide').toBeLessThan(page.viewportSize()!.height);
   await portfolio.crash.click(); // the car goes back and hits the wall again
   await expect(portfolio.sign).toContainText('All 10 checks pass');
+  await page.getByRole('button', { name: 'Wave back' }).click();
+  await expect(page.locator('.visitor p')).not.toHaveText('Hi!'); // another greeting, without a wave
   expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
+  expect(problems).toEqual([]);
 });
 
 const badDays = {

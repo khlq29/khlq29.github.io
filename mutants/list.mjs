@@ -370,11 +370,46 @@ export const mutants = {
   'counts up to the number that a screen reader hears': [
     ['a drum shows the wrong digit', 'index.html', '--n:4;--from:1', '--n:5;--from:1'],
     ['the drums stop between two digits', 'style.css', '(10 + var(--n)) * -5%', '(10 + var(--n)) * -4.9%'],
-    ['the drums never turn', 'app.js', "'.bars li, .meter, .shot'", "'.bars li, .shot'"],
+    ['the drums never turn', 'life.js', "'.bars li, .meter, .shot,", "'.bars li, .shot,"],
     ['the drums jump to the number', 'style.css', '@keyframes count {', '@keyframes never {'],
   ],
   'scans each project picture when it comes into view': [
-    ['the scanner never starts', 'app.js', "'.bars li, .meter, .shot'", "'.bars li, .meter'"],
+    ['the scanner never starts', 'life.js', "'.bars li, .meter, .shot,", "'.bars li, .meter,"],
+  ],
+  'plays the picture of each skill, and again when somebody asks': [
+    ['the pictures of the skills never play', 'life.js', "whenSeen('.three svg', 0.6);", ''],
+    ['they play only once', 'life.js', "  picture.classList.remove('seen');\n", ''],
+    [
+      'the bug in the jar kicks for ever',
+      'style.css',
+      'wiggle 0.12s 24 alternate',
+      'wiggle 0.12s infinite alternate',
+    ],
+  ],
+  'stamps the plates and lights up the lists when they come into view': [
+    ['the plates are just there', 'life.js', ', #tools .plates', ''],
+  ],
+  'sends a visitor who says hi, in another language after every click': [
+    ['the visitor never comes', 'life.js', "whenSeen('.visitor', 0.6, arrive);", ''],
+    [
+      'the page is wider while the visitor comes',
+      'style.css',
+      '  overflow: clip; /* the car comes',
+      '  /* the car comes',
+    ],
+    [
+      'the visitor has done its waving before it arrives',
+      'life.js',
+      "const isBusy = visitor.matches('.driving') || ",
+      'const isBusy = ',
+    ],
+    ['the visitor says the same after every click', 'life.js', '(said + 1) % greetings.length', 'said'],
+    [
+      'a screen reader reads every greeting as English',
+      'life.js',
+      '[bubble.lang, bubble.textContent] = greetings[said];',
+      '[, bubble.textContent] = greetings[said];',
+    ],
   ],
   'lists every tool that a project names': [
     ['a tool from a project is missing in the list', 'index.html', '>Kotlin</a>', '>Cobol</a>'],
@@ -405,6 +440,12 @@ export const mutants = {
       '@media (scripting: none) {',
       '@media (scripting: never) {',
     ],
+    [
+      'half of the pictures is missing without JavaScript',
+      'style.css',
+      '.alive .three svg:not(.seen)',
+      '.three svg:not(.seen)',
+    ],
   ],
   'stands still for people who ask for less motion': [
     [
@@ -412,6 +453,12 @@ export const mutants = {
       'scene.js',
       'async function drive(x, duration, easing) {\n  if (!isCalm()) {',
       'async function drive(x, duration, easing) {\n  if (true) {',
+    ],
+    [
+      'the visitor still drives',
+      'life.js',
+      'async function arrive() {\n  if (!isCalm()) {',
+      'async function arrive() {\n  if (true) {',
     ],
     ['the jars still come down', 'scene.js', 'if (!isCalm()) await Promise.all(', 'await Promise.all('],
     [

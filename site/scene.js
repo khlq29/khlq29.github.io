@@ -133,7 +133,7 @@ follow.observe(recorder);
 
 /* ---------- the hit ---------- */
 
-function swing(element, transforms, duration) {
+export function swing(element, transforms, duration) {
   if (!isCalm())
     element.animate({ transform: ['none', ...transforms, 'none'] }, { duration, easing: 'ease-out' });
 }

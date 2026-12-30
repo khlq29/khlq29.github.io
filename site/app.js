@@ -1,6 +1,7 @@
 // The crash test: hides bugs, drives the car into the wall, and shows what the checks found.
 import { bugs } from './bugs.js';
 import { askGitHub, checks, runAll } from './checks.js';
+import './life.js';
 import { bump, catchBugs, crash, driveBack, driveToWall, dropBugs, isCalm, stayAtWall } from './scene.js';
 
 const $ = (selector) => document.querySelector(selector);
@@ -254,18 +255,6 @@ function browserName() {
   ]);
   return [browser ?? 'your browser', system].filter(Boolean).join(' on ');
 }
-
-/* ---------- bars that shrink, numbers that count, and pictures that are scanned ---------- */
-
-// They move when they come into view, not while nobody sees it.
-const show = new IntersectionObserver((entries) => {
-  for (const { isIntersecting, target } of entries) {
-    if (!isIntersecting) continue;
-    target.classList.add('seen');
-    show.unobserve(target);
-  }
-});
-document.querySelectorAll('.bars li, .meter, .shot').forEach((item) => show.observe(item));
 
 /* ---------- start ---------- */
 
