@@ -36,7 +36,7 @@ async function drive(x, duration, easing) {
     }
     const move = [`translateX(${position}px)`, `translateX(${x}px)`];
     const trip = car.animate({ transform: move }, { duration, easing });
-    record(trip, x);
+    record(trip);
     await trip.finished;
   }
   park(x);
@@ -56,7 +56,7 @@ export const stayAtWall = () => position && park(distanceToWall());
 /* ---------- the black box ---------- */
 
 const CAR = 2; // metres: one large square on the wall behind it is 1 m
-const recorder = document.querySelector('.recorder svg');
+const recorder = document.querySelector('.recorder .glow + svg');
 const [area, curve, dots, stop] = recorder.querySelectorAll('path');
 const [zero, end] = recorder.querySelectorAll('text');
 const note = document.querySelector('#ride');
@@ -67,18 +67,17 @@ let race = [[0, 0]]; // the place and the speed in every frame
 let speed = 0; // now
 
 /** Looks at the car in every frame until it stands still. On the way back, the tape is rewound. */
-function record(trip, to) {
+function record(trip) {
   const isRace = position === 0;
-  const way = Math.abs(to - position);
   const looks = [[0, isRace ? 0 : 1]]; // when and where
   if (isRace) race = [[0, 0]];
   note.textContent = isRace ? 'Recording' : 'Going back to the start';
 
   requestAnimationFrame(function look() {
     const isOver = trip.playState !== 'running';
-    const x = isOver ? to : new DOMMatrix(getComputedStyle(car).transform).e;
-    const place = Math.abs(x) / way;
-    const ms = trip.currentTime;
+    const { localTime: ms, progress } = trip.effect.getComputedTiming(); // the time and the place at the same moment
+    const done = progress ?? 1; // there is no progress after the end
+    const place = isRace ? done : 1 - done;
     const before = looks.findLast(([then]) => ms - then >= 24); // browsers round their clocks: a shorter time says little
     looks.push([ms, place]);
     if (before) {

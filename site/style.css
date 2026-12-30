@@ -261,7 +261,7 @@ h1 .anwar {
   border-bottom: 10px solid var(--ink);
   border-image: repeating-linear-gradient(90deg, var(--ink) 0 34px, #fff 0 68px) 10;
 }
-@media (max-height: 560px) {
+@media (max-height: 480px) {
   .scene {
     scroll-margin-bottom: 0; /* a phone on its side has no room for both */
   }
@@ -570,9 +570,13 @@ h1 .anwar {
 .recorder path:nth-of-type(1) {
   fill: rgb(255 199 31/0.16);
 }
-.recorder path:nth-of-type(2) {
+/* the curve, and a copy of it in a drawing of its own: Safari lets a whole drawing glow, but no part of it */
+.recorder path:nth-of-type(2),
+.recorder .glow {
   stroke: var(--yellow);
   stroke-width: 2.5;
+}
+.recorder .glow {
   filter: drop-shadow(0 0 7px rgb(255 199 31/0.9));
 }
 .recorder path:nth-of-type(3) {

@@ -330,8 +330,8 @@ export const mutants = {
     [
       'the black box is wrong if the window changes on the way',
       'scene.js',
-      'const x = isOver ? to : ',
-      'const x = ',
+      'const done = progress ?? 1;',
+      'const done = new DOMMatrix(getComputedStyle(car).transform).e / distanceToWall();',
     ],
     ['nothing moves for anyone', 'scene.js', 'isCalm = () => calm.matches', 'isCalm = () => true'],
   ],
@@ -355,7 +355,7 @@ export const mutants = {
       'in a very narrow window, the race is taken for the way back',
       'scene.js',
       'const isRace = position === 0;',
-      'const isRace = to > position;',
+      'const isRace = position < distanceToWall();',
     ],
   ],
   'switches and page still agree after a visit to another page': [
