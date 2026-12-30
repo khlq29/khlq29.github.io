@@ -318,7 +318,10 @@ export const mutants = {
     ['the drums jump to the number', 'style.css', '@keyframes count {', '@keyframes never {'],
   ],
   'lists every tool that a project names': [
-    ['a tool from a project is missing in the list', 'index.html', '<li>Kotlin</li>', '<li>Java</li>'],
+    ['a tool from a project is missing in the list', 'index.html', '>Kotlin</a>', '>Cobol</a>'],
+  ],
+  'leads from a tool to a project that names it': [
+    ['a tool leads to the wrong project', 'index.html', '<a href="#riffle">Swift', '<a href="#pulse">Swift'],
   ],
   'has no bugs on paper': [
     [

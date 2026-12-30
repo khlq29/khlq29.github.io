@@ -117,7 +117,9 @@ test('draws each bar as short as its number says', async ({ page }) => {
 test('counts up to the number that a screen reader hears', async ({ page }) => {
   await page.goto('/');
   for (const meter of await page.locator('.meter').all()) {
-    const [number, start = '0'] = (await meter.textContent())!.match(/\d+/g)!;
+    const text = (await meter.textContent())!;
+    const number = text.match(/\d+/)![0];
+    const start = text.match(/up from (\d+)/)?.[1] ?? 0;
     const drums = meter.locator('.drums i');
     const shown = () =>
       drums.evaluateAll((all) =>
@@ -155,6 +157,19 @@ test('lists every tool that a project names', async ({ page }) => {
     list.filter((tool, i) => list.indexOf(tool) !== i),
     'twice in the list',
   ).toEqual([]);
+});
+
+test('leads from a tool to a project that names it', async ({ page }) => {
+  await page.goto('/');
+  const links = page.locator('#tools .plates a');
+  expect(await links.count()).toBeGreaterThan(20);
+  for (const link of await links.all()) {
+    const project = page.locator((await link.getAttribute('href'))!);
+    const tools = await project.locator('.plates li').allTextContents();
+    expect(tools).toContain(await link.textContent());
+  }
+  await links.filter({ hasText: 'Swift' }).click();
+  await expect(page.getByRole('heading', { name: 'Riffle' })).toBeInViewport();
 });
 
 test('has no bugs on paper', async ({ portfolio, page }) => {

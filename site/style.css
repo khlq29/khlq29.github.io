@@ -854,13 +854,20 @@ figcaption {
 .project:nth-of-type(even) {
   grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
 }
-.project:nth-of-type(even) img {
+.project:nth-of-type(even) .shot {
   order: 1;
 }
-.project img {
+.project .shot {
   align-self: start; /* level with the title when the text is the taller one */
+}
+.shot {
+  position: relative;
+}
+.shot img {
   width: 100%;
   border-radius: 12px;
+}
+.project img {
   box-shadow: 0 0 0 1px rgb(0 0 0/0.12);
 }
 .project h3 {
@@ -897,10 +904,12 @@ figcaption {
   grid-template-rows: subgrid;
   row-gap: 14px;
 }
-.apps img {
-  width: 100%;
+.apps .shot {
+  aspect-ratio: 920/575;
   margin-bottom: 6px;
-  border-radius: 12px;
+}
+.apps img {
+  position: absolute; /* in the flow, Firefox gives the row the height of the picture file */
 }
 .apps a {
   display: inline-block; /* 44 px high for a thumb, and nothing moves */
@@ -981,6 +990,52 @@ figcaption {
 }
 #projects .more {
   margin-top: clamp(44px, 5vw, 68px);
+}
+/* the numbers up front: the same drums, larger */
+.numbers {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 28px clamp(24px, 3.4vw, 48px);
+  margin-top: 36px;
+}
+.numbers .meter {
+  flex-wrap: wrap;
+  align-content: start;
+  gap: 10px 6px;
+}
+.numbers .meter > span:last-child {
+  flex-basis: 100%;
+}
+.numbers .drums i,
+.numbers b {
+  font-size: 30px; /* a drum is 1.6 times as high: keep that a whole number of pixels */
+}
+/* a tool that leads to its project: the whole plate can be clicked */
+.plates li:has(a) {
+  position: relative;
+}
+.plates a {
+  color: inherit;
+  text-decoration: underline 2px;
+  text-underline-offset: 3px;
+}
+.plates a::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+}
+#projects article {
+  scroll-margin-top: 28px;
+}
+#projects article:target {
+  border-radius: 12px;
+  animation: here 2.4s ease-out;
+}
+@keyframes here {
+  from,
+  50% {
+    box-shadow: 0 0 0 14px var(--yellow);
+  }
 }
 #tools h3 {
   margin: 30px 0 12px;
@@ -1138,7 +1193,7 @@ footer h2 + p {
   .person {
     display: none;
   }
-  .project:nth-of-type(even) img {
+  .project:nth-of-type(even) .shot {
     order: 0;
   }
   .three,
@@ -1151,6 +1206,13 @@ footer h2 + p {
     grid-template-columns: 216px minmax(0, 1fr);
     column-gap: 24px;
   }
+  .numbers {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .numbers .drums i,
+  .numbers b {
+    font-size: 25px;
+  }
   .apps {
     grid-template-columns: minmax(0, 1fr);
     row-gap: 40px;
@@ -1160,8 +1222,9 @@ footer h2 + p {
     grid-template: none / minmax(0, 5fr) minmax(0, 7fr);
     gap: 10px 28px;
   }
-  .apps img {
+  .apps .shot {
     grid-row: 1 / span 5;
+    align-self: start;
   }
   .three svg {
     height: 90px; /* the pictures are 360 by 150 */
@@ -1236,8 +1299,12 @@ footer h2 + p {
     grid-template-columns: minmax(0, 1fr);
     row-gap: 12px;
   }
-  .apps img {
+  .apps .shot {
     grid-row: auto;
+  }
+  .numbers .drums i,
+  .numbers b {
+    font-size: 20px;
   }
   #tools .plates {
     gap: 8px;
@@ -1321,8 +1388,7 @@ footer h2 + p {
   #spot,
   .lead .big + p,
   .three svg,
-  .project img,
-  .apps img,
+  .shot,
   .drums,
   .roller,
   .road::before,
@@ -1457,6 +1523,9 @@ footer h2 + p {
   }
   .plates.small {
     display: none; /* the big list has them all */
+  }
+  .numbers b {
+    display: none;
   }
   .meter .hidden {
     position: static; /* the number as text: the drums are gone */
